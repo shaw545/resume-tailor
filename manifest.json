@@ -1,0 +1,23 @@
+{
+  "name": "Resume Tailor AI",
+  "short_name": "Resume Tailor",
+  "description": "AI-powered resume tailor — customize your resume for any job instantly",
+  "start_url": "./resume-tailor.html",
+  "display": "standalone",
+  "background_color": "#0f0f0f",
+  "theme_color": "#c8f565",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='%230f0f0f'/><text y='130' x='96' text-anchor='middle' font-size='110' font-family='serif' fill='%23c8f565'>R</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%230f0f0f'/><text y='360' x='256' text-anchor='middle' font-size='300' font-family='serif' fill='%23c8f565'>R</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

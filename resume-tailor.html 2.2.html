@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AI-powered resume tailor">
+<meta name="theme-color" content="#c8f565">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Resume Tailor">
+<link rel="manifest" href="manifest.json">
+<title>Resume Tailor AI</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --surface2: #222222;
+    --border: #2e2e2e;
+    --accent: #c8f565;
+    --accent2: #a8e040;
+    --text: #f0ede6;
+    --muted: #888;
+    --danger: #ff6b6b;
+    --success: #c8f565;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+  }
+  header {
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--text); }
+  .api-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .dot-status {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+  .dot-status.off { background: var(--muted); box-shadow: none; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+  /* API key setup */
+  #setup-screen {
+    max-width: 520px;
+    margin: 5rem auto;
+    text-align: center;
+  }
+  #setup-screen h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.4rem;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+  }
+  #setup-screen h1 em { color: var(--accent); font-style: italic; }
+  #setup-screen p { color: var(--muted); font-size: 14px; line-height: 1.7; margin-bottom: 2rem; }
+  .input-group { display: flex; gap: 10px; margin-bottom: 1rem; }
+  input[type=text], input[type=password] {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--accent); }
+  .hint { font-size: 12px; color: var(--muted); text-align: left; }
+  .hint a { color: var(--accent); text-decoration: none; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 22px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface2); border-color: #444; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--accent);
+    color: #0f0f0f;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
+  .btn-ghost { border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover { color: var(--text); background: var(--surface); border-color: var(--border); }
+
+  /* Nav tabs */
+  nav.tabs {
+    display: flex; gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 2rem;
+    width: fit-content;
+  }
+  .tab-btn {
+    padding: 8px 20px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn.active { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* Page sections */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Two-column layout */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* Form fields */
+  label.field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--accent); }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .label-input {
+    flex: 1; min-width: 200px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+  }
+  .label-input:focus { border-color: var(--accent); }
+  .label-input::placeholder { color: var(--muted); }
+
+  /* Loader */
+  .loader {
+    display: none; align-items: center; gap: 12px;
+    color: var(--muted); font-size: 13px; padding: 1rem 0;
+  }
+  .loader.show { display: flex; }
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Output */
+  .output-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-top: 1.5rem;
+  }
+  .output-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .output-title {
+    font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .badge {
+    font-size: 10px; font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #0f0f0f;
+    letter-spacing: 0.05em;
+  }
+  .output-tabs {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .out-tab {
+    padding: 10px 18px;
+    font-size: 12px; font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    border: none;
+    background: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .out-tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+  .output-body {
+    padding: 18px;
+    font-size: 13px; line-height: 1.85;
+    white-space: pre-wrap;
+    max-height: 400px;
+    overflow-y: auto;
+    color: var(--text);
+  }
+
+  /* History cards */
+  .history-grid { display: grid; gap: 12px; }
+  .history-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .history-card:hover { border-color: #444; }
+  .history-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .history-title { font-size: 14px; font-weight: 500; }
+  .history-date { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .history-preview { font-size: 12px; color: var(--muted); line-height: 1.5; border-top: 1px solid var(--border); padding-top: 8px; }
+  .history-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-n { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--accent); }
+  .stat-l { font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Base resume page */
+  .save-bar { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+  .saved-note { font-size: 12px; color: var(--muted); }
+
+  /* Error */
+  .error-msg { color: var(--danger); font-size: 13px; margin-top: 8px; display: none; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem;
+    background: var(--accent); color: #0f0f0f;
+    font-size: 13px; font-weight: 600;
+    padding: 10px 18px; border-radius: 10px;
+    display: none; z-index: 999;
+    animation: fadeup 0.2s ease;
+  }
+  @keyframes fadeup { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  .empty-state {
+    text-align: center; padding: 4rem 1rem;
+    color: var(--muted); font-size: 14px;
+  }
+  .empty-state .big { font-size: 2.5rem; margin-bottom: 1rem; }
+
+  /* Modal overlay */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    max-width: 480px; width: 90%;
+  }
+  .modal h3 { font-family: 'DM Serif Display', serif; font-size: 1.3rem; margin-bottom: 1rem; }
+  .modal pre {
+    background: var(--surface2); border-radius: 8px; padding: 12px;
+    font-size: 12px; overflow-y: auto; max-height: 300px;
+    white-space: pre-wrap; line-height: 1.7; color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+
+<div id="setup-screen">
+  <h1>Resume Tailor <em>AI</em></h1>
+  <p>Enter your free Google Claude API key to get started. Your key is saved only in your browser — never sent anywhere except directly to Google.</p>
+  <div class="input-group">
+    <input type="password" id="api-key-input" placeholder="Paste your Claude API key here..." />
+    <button class="btn btn-primary" onclick="saveKey()">Start</button>
+  </div>
+  <p class="hint">Get your key at <a href='https://console.anthropic.com' target='_blank'>console.anthropic.com</a> → API Keys → Create Key. No credit card needed.</p>
+  <div id="setup-error" class="error-msg" style="margin-top:12px"></div>
+</div>
+
+<div id="app-screen" style="display:none">
+  <header>
+    <div class="logo">Resume<span>Tailor</span></div>
+    <div class="api-status">
+      <div class="dot-status" id="api-dot"></div>
+      <span id="api-label">Claude connected</span>
+      <button class="btn btn-ghost btn-sm" onclick="changeKey()">Change key</button>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="goTo('tailor',this)">✦ Tailor</button>
+      <button class="tab-btn" onclick="goTo('resume',this)">My resume</button>
+      <button class="tab-btn" onclick="goTo('history',this)">History</button>
+    </nav>
+
+    <!-- TAILOR PAGE -->
+    <div id="page-tailor" class="page active">
+      <div class="grid-2">
+        <div>
+          <label class="field-label">Your resume</label>
+          <textarea id="t-resume" rows="14" placeholder="Paste your current resume here... or load your saved one below."></textarea>
+        </div>
+        <div>
+          <label class="field-label">Job description</label>
+          <textarea id="t-job" rows="14" placeholder="Paste the job description or posting here..."></textarea>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input class="label-input" type="text" id="t-label" placeholder="Job title @ Company (e.g. Software Engineer @ Google)">
+        <button class="btn btn-sm" onclick="loadBaseResume()">↓ Load saved resume</button>
+        <button class="btn btn-primary" id="tailorBtn" onclick="tailorResume()">✦ Tailor my resume</button>
+      </div>
+      <div class="loader" id="t-loader"><div class="spinner"></div> Tailoring your resume with Claude AI...</div>
+      <div class="error-msg" id="t-error"></div>
+
+      <div id="t-output" style="display:none">
+        <div class="output-card">
+          <div class="output-header">
+            <div class="output-title">Tailored resume <span class="badge">AI</span></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm" onclick="copyActive()">Copy</button>
+              <button class="btn btn-sm btn-ghost" onclick="closeOutput()">✕</button>
+            </div>
+          </div>
+          <div class="output-tabs">
+            <button class="out-tab active" onclick="switchOutTab('tailored',this)">Tailored resume</button>
+            <button class="out-tab" onclick="switchOutTab('analysis',this)">Match analysis</button>
+          </div>
+          <div class="output-body" id="out-tailored"></div>
+          <div class="output-body" id="out-analysis" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY RESUME PAGE -->
+    <div id="page-resume" class="page">
+      <label class="field-label">Your base resume</label>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Save once — auto-load every time you tailor. Stored only in your browser.</p>
+      <textarea id="r-base" rows="20" placeholder="Paste your full resume here..."></textarea>
+      <div class="save-bar">
+        <button class="btn btn-primary" onclick="saveBaseResume()">Save resume</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearBaseResume()">Clear</button>
+        <span class="saved-note" id="r-saved-note"></span>
+      </div>
+    </div>
+
+    <!-- HISTORY PAGE -->
+    <div id="page-history" class="page">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-n" id="st-total">0</div><div class="stat-l">Total tailored</div></div>
+        <div class="stat-card"><div class="stat-n" id="st-week">0</div><div class="stat-l">This week</div></div>
+        <div class="stat-card"><div class="stat-n" id="st-resume">—</div><div class="stat-l">Saved resume</div></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <span style="font-size:13px;font-weight:500">Past tailored resumes</span>
+        <button class="btn btn-ghost btn-sm" onclick="clearHistory()">Clear all</button>
+      </div>
+      <div id="history-list" class="history-grid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- View modal -->
+<div class="modal-overlay" id="view-modal">
+  <div class="modal">
+    <h3 id="modal-title">Resume</h3>
+    <pre id="modal-body"></pre>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="copyModal()">Copy</button>
+      <button class="btn btn-primary btn-sm" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const DB = {
+  get: k => { try { return localStorage.getItem(k); } catch(e) { return null; } },
+  set: (k,v) => { try { localStorage.setItem(k,v); } catch(e) {} },
+  del: k => { try { localStorage.removeItem(k); } catch(e) {} }
+};
+
+let currentTailored = '';
+let currentAnalysis = '';
+let activeOutTab = 'tailored';
+let modalText = '';
+
+function init() {
+  const key = DB.get('anthropic_key');
+  if (key) showApp();
+  else showSetup();
+  const base = DB.get('base_resume');
+  if (base) {
+    document.getElementById('r-base').value = base;
+    document.getElementById('r-saved-note').textContent = 'Resume saved ✓';
+  }
+}
+
+function showSetup() {
+  document.getElementById('setup-screen').style.display = 'block';
+  document.getElementById('app-screen').style.display = 'none';
+}
+
+function showApp() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  renderHistory();
+}
+
+function saveKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) { showSetupError('Please paste your API key.'); return; }
+  DB.set('anthropic_key', key);
+  showApp();
+}
+
+function changeKey() {
+  DB.del('anthropic_key');
+  document.getElementById('api-key-input').value = '';
+  showSetup();
+}
+
+function showSetupError(msg) {
+  const el = document.getElementById('setup-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function goTo(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  el.classList.add('active');
+  if (page === 'history') renderHistory();
+}
+
+function switchOutTab(tab, el) {
+  activeOutTab = tab;
+  document.querySelectorAll('.out-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('out-tailored').style.display = tab === 'tailored' ? '' : 'none';
+  document.getElementById('out-analysis').style.display = tab === 'analysis' ? '' : 'none';
+}
+
+function closeOutput() { document.getElementById('t-output').style.display = 'none'; }
+
+function saveBaseResume() {
+  const val = document.getElementById('r-base').value.trim();
+  if (!val) { toast('Nothing to save'); return; }
+  DB.set('base_resume', val);
+  document.getElementById('r-saved-note').textContent = 'Saved ✓ ' + new Date().toLocaleDateString();
+  toast('Resume saved!');
+}
+
+function clearBaseResume() {
+  DB.del('base_resume');
+  document.getElementById('r-base').value = '';
+  document.getElementById('r-saved-note').textContent = '';
+  toast('Cleared');
+}
+
+function loadBaseResume() {
+  const base = DB.get('base_resume');
+  if (base) { document.getElementById('t-resume').value = base; toast('Resume loaded!'); }
+  else toast('No saved resume yet. Go to "My resume" tab to save one.');
+}
+
+function getHistory() {
+  try { return JSON.parse(DB.get('history') || '[]'); } catch(e) { return []; }
+}
+
+function saveToHistory(label, job, tailored, analysis) {
+  let h = getHistory();
+  h.unshift({ id: Date.now(), label: label || 'Untitled', job: job.slice(0,200), tailored, analysis, date: new Date().toISOString() });
+  if (h.length > 50) h = h.slice(0,50);
+  DB.set('history', JSON.stringify(h));
+}
+
+function renderHistory() {
+  const h = getHistory();
+  const base = DB.get('base_resume');
+  document.getElementById('st-total').textContent = h.length;
+  const weekAgo = Date.now() - 7*24*60*60*1000;
+  document.getElementById('st-week').textContent = h.filter(x => new Date(x.date).getTime() > weekAgo).length;
+  document.getElementById('st-resume').textContent = base ? '✓' : '—';
+  const el = document.getElementById('history-list');
+  if (!h.length) {
+    el.innerHTML = '<div class="empty-state"><div class="big">✦</div>No tailored resumes yet.<br>Head to Tailor to get started.</div>';
+    return;
+  }
+  el.innerHTML = h.map((item, i) => `
+    <div class="history-card" onclick="viewHistory(${i})">
+      <div class="history-top">
+        <div>
+          <div class="history-title">${esc(item.label)}</div>
+          <div class="history-date">${new Date(item.date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+        </div>
+        <div class="history-actions">
+          <button class="btn btn-sm" onclick="event.stopPropagation();copyHistoryItem(${i})">Copy</button>
+          <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();deleteHistory(${i})">✕</button>
+        </div>
+      </div>
+      <div class="history-preview">${esc(item.job)}${item.job.length>=200?'...':''}</div>
+    </div>
+  `).join('');
+}
+
+function viewHistory(i) {
+  const h = getHistory();
+  const item = h[i];
+  if (!item) return;
+  document.getElementById('modal-title').textContent = item.label;
+  document.getElementById('modal-body').textContent = item.tailored;
+  modalText = item.tailored;
+  document.getElementById('view-modal').classList.add('show');
+}
+
+function copyHistoryItem(i) {
+  const h = getHistory();
+  if (h[i]) { navigator.clipboard.writeText(h[i].tailored).catch(()=>{}); toast('Copied!'); }
+}
+
+function deleteHistory(i) {
+  let h = getHistory(); h.splice(i,1);
+  DB.set('history', JSON.stringify(h));
+  renderHistory(); toast('Deleted');
+}
+
+function clearHistory() {
+  DB.del('history'); renderHistory(); toast('History cleared');
+}
+
+function closeModal() { document.getElementById('view-modal').classList.remove('show'); }
+function copyModal() { navigator.clipboard.writeText(modalText).catch(()=>{}); toast('Copied!'); }
+
+function copyActive() {
+  const text = activeOutTab === 'tailored' ? currentTailored : currentAnalysis;
+  navigator.clipboard.writeText(text).catch(()=>{});
+  toast('Copied!');
+}
+
+async function tailorResume() {
+  const resume = document.getElementById('t-resume').value.trim();
+  const job = document.getElementById('t-job').value.trim();
+  const label = document.getElementById('t-label').value.trim();
+  const btn = document.getElementById('tailorBtn');
+  const loader = document.getElementById('t-loader');
+  const errorEl = document.getElementById('t-error');
+  const key = DB.get('anthropic_key');
+
+  errorEl.style.display = 'none';
+  if (!resume) { showErr('Please paste your resume.'); return; }
+  if (!job) { showErr('Please paste the job description.'); return; }
+
+  btn.disabled = true;
+  loader.classList.add('show');
+  document.getElementById('t-output').style.display = 'none';
+
+  const prompt = `You are an expert resume writer and career coach.
+
+RESUME:
+${resume}
+
+JOB DESCRIPTION:
+${job}
+
+Task: Rewrite the resume to be highly tailored for this specific role.
+- Highlight and reorder skills/experience most relevant to the role
+- Mirror keywords from the job description naturally for ATS optimization
+- Strengthen bullet points with impact where possible
+- Optimize the summary/objective for this role
+- Do NOT fabricate any experience or skills the candidate does not have
+
+Respond ONLY with a valid JSON object (no markdown, no backticks, no extra text) with exactly two keys:
+- "tailored": the full tailored resume as plain text
+- "analysis": a match analysis with 4-5 bullet points explaining what was changed and the top ATS keywords found`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 4000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      }
+    );
+    const data = await res.json();
+    if (data.error) { throw new Error(data.error.message || 'API error'); }
+    const raw = data.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    currentTailored = parsed.tailored || '';
+    currentAnalysis = parsed.analysis || '';
+    document.getElementById('out-tailored').textContent = currentTailored;
+    document.getElementById('out-analysis').textContent = currentAnalysis;
+    document.getElementById('t-output').style.display = 'block';
+    document.querySelectorAll('.out-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.out-tab')[0].classList.add('active');
+    document.getElementById('out-tailored').style.display = '';
+    document.getElementById('out-analysis').style.display = 'none';
+    activeOutTab = 'tailored';
+    saveToHistory(label, job, currentTailored, currentAnalysis);
+    toast('Done! Saved to history ✓');
+  } catch(e) {
+    showErr('Error: ' + e.message + '. Check your API key or try again.');
+  } finally {
+    btn.disabled = false;
+    loader.classList.remove('show');
+  }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('t-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 2500);
+}
+
+init();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
